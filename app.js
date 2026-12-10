@@ -3,7 +3,7 @@
    training partners on different phones can see each other's workouts and progress. */
 'use strict';
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const LS_KEY = 'reps:v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -238,6 +238,55 @@ function lastEntry(pid, ex, beforeStart, skipId) {
   return null;
 }
 const e1rm = s => (s.w || 0) * (1 + Math.min(s.r || 0, 15) / 30);
+
+/* ---------- strength standards ---------- */
+// Strength Level 1RM standards (kg) by bodyweight: Beginner, Novice, Intermediate, Advanced, Elite.
+// Men from 50 kg and women from 40 kg, every 5 kg. Source: strengthlevel.com/strength-standards, Dec 2026.
+const STD = {"bb-bench":{"m":[[27,41,58,78,101],[32,47,65,87,110],[37,53,72,95,119],[42,59,79,102,128],[47,64,85,110,136],[51,70,92,117,144],[56,75,98,124,151],[60,80,104,130,158],[65,85,109,137,165],[69,90,115,143,172],[73,95,120,149,179],[77,99,125,155,185],[81,104,131,160,191],[85,108,135,166,197],[89,113,140,171,203],[93,117,145,176,209],[97,121,150,181,214],[100,125,154,186,220],[104,129,158,191,225]],"f":[[10,19,33,49,68],[12,22,36,54,74],[14,25,40,58,79],[17,28,44,62,84],[19,31,47,66,88],[21,33,50,70,92],[22,36,53,74,96],[24,38,56,77,100],[26,40,59,80,104],[28,43,61,83,107],[30,45,64,86,111],[31,47,66,89,114],[33,49,69,92,117],[35,51,71,94,120],[36,53,73,97,123],[38,54,75,99,126],[39,56,77,102,128]]},"hexbar-dl":{"m":[[57,81,110,144,181],[64,90,120,156,194],[72,98,130,167,206],[79,107,140,178,218],[86,115,149,188,230],[92,122,158,198,241],[99,130,166,207,251],[105,137,174,216,261],[111,144,182,225,270],[117,150,190,233,280],[123,157,197,242,288],[128,163,204,249,297],[134,169,211,257,305],[139,175,218,264,313],[144,181,224,271,321],[150,187,230,278,328],[154,192,236,285,336],[159,198,242,292,343],[164,203,248,298,350]],"f":[[34,51,73,99,127],[38,56,79,105,134],[41,60,84,111,140],[45,64,88,116,146],[48,68,93,121,152],[51,71,97,126,157],[54,75,101,130,162],[56,78,104,135,167],[59,81,108,139,171],[62,84,111,142,176],[64,87,115,146,180],[66,90,118,150,184],[69,92,121,153,187],[71,95,123,156,191],[73,97,126,159,194],[75,99,129,162,198],[77,102,131,165,201]]},"leg-press":{"m":[[41,74,118,174,237],[47,82,129,187,251],[53,90,139,199,265],[59,98,149,210,279],[65,105,158,221,291],[71,113,167,231,303],[76,119,175,241,314],[82,126,183,251,325],[87,133,191,260,335],[92,139,198,269,345],[97,145,206,277,355],[102,151,213,285,364],[107,157,220,293,373],[111,162,226,301,382],[116,168,233,308,390],[120,173,239,315,398],[125,178,245,322,406],[129,183,251,329,414],[133,188,257,336,421]],"f":[[28,53,88,131,181],[31,57,93,138,189],[34,61,98,144,196],[37,65,103,150,203],[39,68,107,155,209],[42,72,112,160,215],[44,75,115,165,220],[47,78,119,169,225],[49,81,123,173,230],[51,83,126,177,234],[53,86,129,181,239],[55,89,132,185,243],[57,91,135,188,247],[59,93,138,191,251],[60,95,141,195,254],[62,98,143,198,258],[64,100,146,201,261]]},"leg-press-v":{"m":[[42,79,131,194,267],[51,91,145,212,288],[59,102,159,229,308],[68,113,173,245,326],[76,124,186,261,344],[84,134,198,276,361],[92,144,211,290,378],[100,154,222,304,393],[107,163,234,317,408],[115,172,245,330,423],[122,181,255,342,437],[129,190,266,354,450],[136,198,276,366,463],[143,207,285,377,476],[150,215,295,388,488],[157,223,304,398,500],[163,231,313,409,512],[170,238,322,419,523],[176,246,331,429,534]],"f":[[27,57,99,154,218],[32,63,108,165,231],[36,70,116,175,243],[40,76,124,185,254],[45,81,131,193,264],[49,87,138,202,274],[52,92,145,210,283],[56,97,151,217,291],[60,101,157,224,299],[63,106,162,231,307],[67,110,168,237,315],[70,115,173,243,322],[73,119,178,249,329],[76,123,183,255,335],[79,126,187,261,341],[82,130,192,266,348],[85,134,196,271,353]]},"cable-row":{"m":[[26,40,57,78,101],[30,44,63,84,108],[33,49,68,90,115],[37,53,73,96,122],[40,57,78,102,128],[44,61,83,107,134],[47,65,87,112,140],[50,69,91,117,145],[53,72,96,122,150],[56,76,100,127,155],[59,79,104,131,160],[62,83,107,135,165],[65,86,111,139,170],[68,89,115,143,174],[70,92,118,147,178],[73,95,122,151,182],[76,98,125,155,186],[78,101,128,158,190],[81,104,131,162,194]],"f":[[14,23,35,50,66],[16,26,38,53,69],[18,28,41,56,73],[19,30,43,59,76],[21,32,45,62,79],[22,34,48,64,82],[24,35,50,66,85],[25,37,51,69,87],[26,38,53,71,89],[28,40,55,73,92],[29,41,57,75,94],[30,43,58,76,96],[31,44,60,78,98],[32,45,61,80,100],[33,47,63,82,102],[34,48,64,83,103],[35,49,66,85,105]]},"db-bench":{"m":[[9,16,24,35,47],[11,18,27,39,51],[13,20,30,42,55],[14,22,33,45,58],[16,24,35,48,62],[17,26,37,51,65],[19,28,40,53,68],[21,30,42,56,71],[22,32,44,58,74],[24,34,46,61,76],[25,36,48,63,79],[27,37,50,65,82],[28,39,52,68,84],[29,41,54,70,86],[31,42,56,72,89],[32,44,58,74,91],[33,45,59,76,93],[35,47,61,78,95],[36,48,63,80,97]],"f":[[4,8,14,21,30],[4,9,15,23,32],[5,10,16,25,34],[6,11,18,26,36],[7,12,19,28,38],[7,13,20,29,39],[8,14,21,30,41],[9,14,22,32,42],[9,15,23,33,44],[10,16,24,34,45],[10,17,25,35,46],[11,18,26,36,47],[12,18,27,37,48],[12,19,28,38,50],[13,20,28,39,51],[13,20,29,40,52],[14,21,30,41,53]]},"leg-curl":{"m":[[23,38,58,83,111],[26,42,63,89,117],[29,45,67,94,123],[31,49,72,99,128],[34,52,76,103,134],[36,55,79,108,139],[39,58,83,112,144],[41,61,86,116,148],[44,64,90,120,152],[46,67,93,123,157],[48,69,96,127,161],[50,72,99,130,164],[52,74,102,134,168],[54,77,105,137,172],[56,79,107,140,175],[58,81,110,143,179],[60,84,113,146,182],[62,86,115,149,185],[63,88,118,152,188]],"f":[[14,25,39,57,77],[15,26,41,60,80],[17,28,43,62,83],[18,30,45,64,86],[19,31,47,67,88],[20,33,49,69,90],[21,34,51,70,93],[22,35,52,72,95],[23,36,53,74,97],[24,37,55,76,98],[25,39,56,77,100],[26,40,57,79,102],[26,41,59,80,103],[27,41,60,81,105],[28,42,61,83,106],[29,43,62,84,108],[29,44,63,85,109]]},"triceps-pushdown":{"m":[[8,17,29,46,65],[9,19,32,49,69],[11,21,35,53,74],[13,23,38,57,78],[14,26,41,60,82],[16,28,44,63,85],[17,30,46,66,89],[19,32,49,69,92],[20,34,51,72,96],[22,36,53,75,99],[23,37,56,78,102],[25,39,58,80,105],[26,41,60,83,108],[28,43,62,85,110],[29,44,64,87,113],[30,46,66,90,116],[32,48,68,92,118],[33,49,70,94,121],[34,51,72,96,123]],"f":[[5,10,18,28,40],[6,11,20,30,42],[6,12,21,32,45],[7,14,23,34,47],[8,15,24,35,49],[9,16,25,37,50],[9,17,26,38,52],[10,18,28,40,54],[11,18,29,41,55],[11,19,30,42,57],[12,20,31,44,58],[13,21,32,45,59],[13,22,33,46,61],[14,22,33,47,62],[14,23,34,48,63],[15,24,35,49,64],[15,24,36,50,65]]},"biceps-curl":{"m":[[4,9,15,23,32],[5,10,16,25,34],[6,11,18,26,36],[6,11,19,28,38],[7,12,20,29,39],[8,13,21,30,41],[8,14,22,32,42],[9,15,23,33,44],[9,16,24,34,45],[10,16,25,35,47],[11,17,26,36,48],[11,18,27,37,49],[12,19,28,38,50],[12,19,28,39,51],[13,20,29,40,52],[13,21,30,41,53],[14,21,31,42,54],[14,22,31,43,55],[15,22,32,44,56]],"f":[[2,5,9,14,20],[3,6,10,15,21],[3,6,11,16,22],[3,7,11,17,23],[4,7,12,18,24],[4,8,12,18,25],[4,8,13,19,26],[5,9,14,20,27],[5,9,14,20,27],[5,9,15,21,28],[6,10,15,22,29],[6,10,16,22,29],[6,10,16,23,30],[7,11,16,23,31],[7,11,17,24,31],[7,11,17,24,32],[7,12,18,25,32]]},"lateral-raise":{"m":[[2,6,11,18,26],[3,6,12,19,28],[3,7,13,20,29],[4,8,14,22,31],[4,9,15,23,32],[5,9,16,24,33],[5,10,16,25,34],[6,10,17,26,35],[6,11,18,27,37],[6,12,19,28,38],[7,12,19,28,39],[7,13,20,29,40],[8,13,21,30,40],[8,14,22,31,41],[8,14,22,32,42],[9,15,23,32,43],[9,15,23,33,44],[10,16,24,34,45],[10,16,25,34,46]],"f":[[2,4,7,11,15],[2,5,8,12,16],[3,5,8,12,16],[3,5,8,12,17],[3,6,9,13,17],[3,6,9,13,18],[3,6,9,14,18],[4,6,10,14,19],[4,6,10,14,19],[4,7,10,14,19],[4,7,10,15,20],[4,7,11,15,20],[4,7,11,15,20],[5,7,11,16,20],[5,8,11,16,21],[5,8,11,16,21],[5,8,12,16,21]]},"goblet-squat":{"m":[[9,18,30,46,64],[10,19,32,48,67],[11,21,34,51,70],[12,22,36,53,72],[13,24,38,55,75],[14,25,40,57,77],[15,26,41,59,80],[16,28,43,61,82],[17,29,44,63,84],[18,30,46,65,86],[19,31,47,66,88],[20,32,49,68,90],[21,34,50,70,91],[22,35,51,71,93],[23,36,52,73,95],[23,37,54,74,96],[24,38,55,75,98],[25,38,56,77,100],[26,39,57,78,101]],"f":[[9,15,23,34,46],[9,16,24,35,47],[9,16,25,36,48],[10,17,25,36,49],[10,17,26,37,49],[10,17,27,38,50],[11,18,27,38,51],[11,18,28,39,51],[11,19,28,39,52],[12,19,28,40,52],[12,19,29,40,53],[12,20,29,41,54],[12,20,30,41,54],[13,20,30,42,54],[13,20,30,42,55],[13,21,31,42,55],[13,21,31,43,56]]},"face-pull":{"m":[[7,17,31,50,72],[8,19,34,53,76],[10,21,37,57,80],[11,23,39,60,84],[13,25,42,63,88],[14,27,44,66,91],[15,29,47,69,95],[17,30,49,72,98],[18,32,51,75,101],[19,34,53,77,104],[21,35,55,80,107],[22,37,57,82,110],[23,39,59,84,112],[24,40,61,87,115],[25,42,63,89,117],[26,43,65,91,120],[28,44,66,93,122],[29,46,68,95,125],[30,47,70,97,127]],"f":[[6,14,24,38,54],[7,15,26,41,57],[9,17,28,43,60],[9,18,30,45,62],[10,19,32,47,65],[11,21,33,49,67],[12,22,35,51,69],[13,23,36,53,71],[14,24,38,54,73],[15,25,39,56,75],[15,26,40,57,77],[16,27,41,59,78],[17,28,43,60,80],[18,29,44,61,81],[18,30,45,63,83],[19,31,46,64,84],[20,31,47,65,86]]}};
+const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite'];
+const LEVEL_PCT = [5, 20, 50, 80, 95];
+const sexOf = pid => { const p = D.records[pid]; return p && (p.sex === 'm' || p.sex === 'f') ? p.sex : null; };
+// Latest logged body weight, or the one set on the profile.
+function bwOf(pid) {
+  const b = recs('body', pid).sort((a, c) => c.date.localeCompare(a.date))[0];
+  if (b && b.kg) return b.kg;
+  const p = D.records[pid]; return p && p.bw ? p.bw : null;
+}
+// The five level thresholds at this body weight, read between the 5 kg rows.
+function stdAt(exId, sex, bw) {
+  const t = STD[exId] && STD[exId][sex]; if (!t || !bw) return null;
+  const start = sex === 'm' ? 50 : 40, top = start + 5 * (t.length - 1);
+  const x = (Math.min(Math.max(bw, start), top) - start) / 5, i = Math.min(Math.floor(x), t.length - 2), f = x - i;
+  return t[i].map((v, j) => v + (t[i + 1][j] - v) * f);
+}
+// Share of lifters you're stronger than, read between the level thresholds.
+function pctOf(v, th) {
+  if (v <= 0) return 0;
+  if (v < th[0]) return (LEVEL_PCT[0] * v) / th[0];
+  if (v >= th[4]) return Math.min(99, 95 + (4 * (v - th[4])) / Math.max(1, th[4] - th[3]));
+  let i = 0; while (v >= th[i + 1]) i++;
+  return LEVEL_PCT[i] + ((LEVEL_PCT[i + 1] - LEVEL_PCT[i]) * (v - th[i])) / (th[i + 1] - th[i]);
+}
+const levelOf = (v, th) => th.reduce((n, t) => (v >= t ? n + 1 : n), 0) - 1;
+// Best estimated 1-rep max in the last 12 weeks, or ever if nothing that recent.
+function recentMax(pid, exId) {
+  const ss = sessionsFor(pid, exId); if (!ss.length) return null;
+  const since = Date.now() - 84 * DAY, recent = ss.filter(x => x.t >= since);
+  return Math.max(...(recent.length ? recent : ss).map(x => Math.max(...x.sets.filter(y => y.w).map(e1rm), 0)));
+}
+function compareFor(pid, exId) {
+  const ex = exById(exId), sex = sexOf(pid), bw = bwOf(pid);
+  if (ex.type !== 'w' || !STD[exId] || !sex || !bw) return null;
+  const v = recentMax(pid, exId); if (!v) return null;
+  const th = stdAt(exId, sex, bw);
+  return { v, th, pct: pctOf(v, th), lvl: levelOf(v, th), sex, bw };
+}
+function ladder(c, cls) {
+  const pos = Math.max(0, Math.min(100, c.pct));
+  return `<div class="ladder ${cls}" role="img" aria-label="Stronger than about ${Math.round(c.pct)}% of lifters"><div class="ladder-track"><i style="width:${pos}%"></i>${LEVEL_PCT.map(q => `<b style="left:${q}%"></b>`).join('')}<span class="ladder-dot" style="left:${pos}%"></span></div>
+    <div class="ladder-labels">${LEVELS.map((l, i) => `<span style="left:${LEVEL_PCT[i]}%">${l.slice(0, 3)}</span>`).join('')}</div></div>`;
+}
+const levelName = i => (i < 0 ? 'Below Beginner' : LEVELS[i]);
 // One number per session for an exercise, higher is better (assisted: less help, then more reps).
 function score(type, sets) {
   if (!sets.length) return null;
@@ -721,6 +770,36 @@ function streakWeeks(pid) {
   while ((counts[wk] || 0) >= goal) { n++; wk = weekStart(wk - DAY); }
   return n;
 }
+function compareSection(pid, mine) {
+  const sex = sexOf(pid), bw = bwOf(pid), canEdit = localPeople().some(p => p.id === pid), who = mine ? 'you' : esc(pname(pid));
+  let h = `<div class="sec-head"><h2>Compared with others</h2>${sex && bw && canEdit ? `<button class="btn small" data-act="profile" data-p="${pid}">Edit</button>` : ''}</div>`;
+  if (!sex || !bw) {
+    return h + `<div class="note stack" style="gap:10px"><p>See how ${who} compare${mine ? '' : 's'} with other lifters of the same gender and body weight.</p>${canEdit ? `<button class="btn small primary" data-act="profile" data-p="${pid}" style="justify-self:start">Add gender and body weight</button>` : `<p class="small muted">${esc(pname(pid))} can add this on their phone.</p>`}</div>`;
+  }
+  const ids = Object.keys(STD).filter(id => sessionsFor(pid, id).length);
+  const cs = ids.map(id => ({ id, c: compareFor(pid, id) })).filter(x => x.c).sort((a, b) => b.c.pct - a.c.pct);
+  if (!cs.length) return h + `<div class="note">${mine ? 'Log a workout' : `Once ${esc(pname(pid))} logs a workout`} with ${['bench press', 'hex bar deadlift', 'leg press', 'rows', 'curls'].join(', ')} or similar, and this shows where ${who} stand${mine ? '' : 's'}.</div>`;
+  const pcts = cs.map(x => x.c.pct).sort((a, b) => a - b), mid = pcts[Math.floor((pcts.length - 1) / 2)] + (pcts.length % 2 ? 0 : (pcts[pcts.length / 2] - pcts[pcts.length / 2 - 1]) / 2);
+  const overall = { pct: mid, lvl: LEVEL_PCT.reduce((n, q) => (mid >= q ? n + 1 : n), 0) - 1 };
+  h += `<div class="card flat stack" style="gap:12px">
+    <div><span class="lab">${sex === 'm' ? 'Men' : 'Women'} at ${fmtN(Math.round(bw * 10) / 10)} kg</span>
+      <p style="margin-top:4px"><b style="font-family:var(--display);font-size:22px">${levelName(overall.lvl)}</b> <span class="muted">overall</span></p>
+      <p class="small muted">Stronger than about ${Math.round(overall.pct)}% of lifters at ${mine ? 'your' : 'their'} weight, going by the middle of ${mine ? 'your' : 'their'} lifts below.</p></div>
+    ${ladder(overall, pcls(pid))}
+    <div class="list" style="border:0;padding:0;box-shadow:none">${cs.map(({ id, c }) => `<button class="row" data-act="open-ex" data-ex="${esc(id)}" data-p="${pid}"><span><span class="row-name">${esc(exById(id).name)}</span><span class="row-meta">Est. max ${fmtN(Math.round(c.v))} kg${exById(id).each ? ' each' : ''} · average lifter ${fmtN(Math.round(c.th[2]))} kg</span></span><span class="row-side"><span class="pill${c.lvl >= 2 ? ' good' : ''}">${levelName(c.lvl)}</span></span></button>`).join('')}</div>
+    <p class="small muted">Compared with people who log their lifts on Strength Level, not the whole population. Intermediate is the average lifter. Most people who don't train would land below Beginner. Machines vary between gyms, so treat leg press and cable numbers as a rough guide.</p></div>`;
+  return h;
+}
+function profileSheet(pid) {
+  const p = D.records[pid]; if (!p) return;
+  const logged = recs('body', pid).sort((a, c) => c.date.localeCompare(a.date))[0];
+  S.profSex = p.sex || null;
+  openSheet({ kind: 'html', html: `<div class="sheet-head"><div><span class="lab">${esc(p.name)}</span><h2>Gender and body weight</h2></div>${closeBtn()}</div><div class="stack">
+    <p class="small muted">Used only to compare with lifters like ${pid === D.me ? 'you' : esc(p.name)}. Kept on this phone${syncOn() ? ' and in your shared sheet' : ''}.</p>
+    <div class="seg" role="group" aria-label="Gender"><button data-act="prof-sex" data-v="m" aria-pressed="${p.sex === 'm'}">Male</button><button data-act="prof-sex" data-v="f" aria-pressed="${p.sex === 'f'}">Female</button></div>
+    ${logged ? `<p class="small">Body weight: <b>${fmtN(logged.kg)} kg</b>, from the latest weigh-in in Body weight.</p>` : `<label class="field"><span class="lab">Body weight (kg)</span><input type="text" inputmode="decimal" id="prof-bw" value="${p.bw ? fmtN(p.bw) : ''}" placeholder="e.g. 70"></label>`}
+    <button class="btn primary wide" data-act="prof-save" data-p="${pid}">Save</button></div>` });
+}
 function renderProgress() {
   const pid = viewPerson(), mine = pid === D.me, now = Date.now();
   const ws = workouts(pid);
@@ -729,6 +808,7 @@ function renderProgress() {
   h += `<div class="tiles"><div class="tile"><span class="lab">This week</span><b class="num">${ws.filter(w => w.start >= weekStart(now)).length}/${D.settings.goal || 2}</b></div>
     <div class="tile"><span class="lab">Weeks on target</span><b class="num">${streakWeeks(pid)}</b></div>
     <div class="tile"><span class="lab">This month</span><b class="num">${ws.filter(w => w.start >= monthStart).length}</b></div></div>`;
+  h += compareSection(pid, mine);
   // body weight (shown for you, and for a partner only if they share it)
   const body = recs('body', pid).sort((a, b) => a.date.localeCompare(b.date));
   if (mine || body.length) {
@@ -818,6 +898,14 @@ function bindCharts(root) {
     svgEl.addEventListener('pointerleave', hide);
   });
 }
+function exCompare(exId, pid) {
+  const c = compareFor(pid, exId); if (!c) return '';
+  const ex = exById(exId), next = c.lvl < 4 ? c.th[c.lvl + 1] : null;
+  return `<div class="card flat stack" style="gap:10px"><div><span class="lab">Compared with ${c.sex === 'm' ? 'men' : 'women'} at ${fmtN(Math.round(c.bw))} kg</span>
+    <p style="margin-top:4px"><b>${levelName(c.lvl)}</b> <span class="muted">· stronger than about ${Math.round(c.pct)}% of lifters</span></p></div>
+    ${ladder(c, pcls(pid))}
+    <p class="small muted">Estimated max ${fmtN(Math.round(c.v))} kg${ex.each ? ' per dumbbell' : ''} from the last 12 weeks. The average lifter at this weight does ${fmtN(Math.round(c.th[2]))} kg${next ? `. Next level, ${LEVELS[c.lvl + 1]}, starts at ${fmtN(Math.round(next))} kg` : ''}.</p></div>`;
+}
 function exSheet(exId, pid, metric) {
   const ex = exById(exId), ms = METRICS[ex.type];
   const m = ms.find(x => x[0] === metric) || ms[0];
@@ -826,6 +914,7 @@ function exSheet(exId, pid, metric) {
   const html = `<div class="sheet-head"><div><span class="lab">${esc(ex.m || '')}</span><h2>${esc(ex.name)}</h2></div>${closeBtn()}</div>
     <div class="stack">
       ${tipsHtml(exId)}
+      ${exCompare(exId, pid)}
       ${ms.length > 1 ? `<div class="seg">${ms.map(x => `<button data-act="ex-metric" data-ex="${esc(exId)}" data-p="${pid}" data-m="${x[0]}" aria-pressed="${x[0] === m[0]}">${x[0] === 'level' ? (ex.lvl === 'incline' ? 'Incline' : 'Level') : x[1]}</button>`).join('')}</div>` : `<p class="small muted">${m[1]}</p>`}
       ${m[0] === 'e1rm' ? '<p class="small muted">An estimate of the most you could lift once, worked out from your weight and reps. It goes up when either one does.</p>' : ''}
       <div class="card flat">${series.length ? chart(series, m[2], 'ex') : '<p class="muted">No sessions yet.</p>'}</div>
@@ -1246,6 +1335,15 @@ const ACT = {
   'ex-metric': el => exSheet(el.dataset.ex, el.dataset.p, el.dataset.m),
   'ex-person': el => exSheet(el.dataset.ex, el.dataset.p, el.dataset.m),
   body: () => bodySheet(),
+  profile: el => profileSheet(el.dataset.p),
+  'prof-sex': el => { S.profSex = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
+  'prof-save': el => {
+    const p = D.records[el.dataset.p]; if (!p) return;
+    if (!S.profSex) { toast('Pick male or female first.'); return; }
+    const inp = $('#prof-bw');
+    if (inp) { const v = parseNum(inp.value); if (!v || v < 30 || v > 250) { toast('Enter body weight in kg.'); inp.focus(); return; } p.bw = v; }
+    p.sex = S.profSex; put(p); closeSheet(); render(); toast('Saved.');
+  },
   'body-save': () => {
     const kg = parseNum(($('#bw-kg') || {}).value), date = ($('#bw-date') || {}).value || dayKey(Date.now());
     if (!kg || kg < 20 || kg > 400) { toast('Enter your weight in kg.'); return; }

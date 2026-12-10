@@ -161,6 +161,15 @@ p{margin:0}
 .hint.first{background:var(--sunk);color:var(--ink2)}
 .who-block + .who-block{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .who{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:650;font-size:15px}
+.ladder{padding-top:4px}
+.ladder-track{position:relative;height:8px;border-radius:4px;background:var(--sunk)}
+.ladder-track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--pc);opacity:.35}
+.ladder-track b{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--line);border-radius:1px}
+.ladder-dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--pc);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.ladder-labels{position:relative;height:16px;margin-top:6px}
+.ladder-labels span{position:absolute;transform:translateX(-50%);font-family:var(--label);font-size:10px;letter-spacing:.04em;color:var(--muted)}
+.ladder-labels span:first-child{transform:none}
+.ladder-labels span:last-child{transform:translateX(-100%)}
 .tips-btn{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;font-weight:600;color:var(--accent);padding:2px 0}
 .tips-btn svg{width:15px;height:15px}
 .tips{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--sunk);font-size:14px;color:var(--ink2);display:grid;gap:6px}
