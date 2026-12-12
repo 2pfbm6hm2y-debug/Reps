@@ -3,7 +3,7 @@
    training partners on different phones can see each other's workouts and progress. */
 'use strict';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const LS_KEY = 'reps:v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -970,7 +970,7 @@ function renderPlan() {
       <ul class="plan-items">${r.items.map(it => { const ex = exById(it.ex); return `<li class="${it.g && r.items.filter(x => x.g === it.g).length > 1 ? 'ss' : ''}"><span>${esc(ex.name)}</span><span class="muted small num">${esc(targetText(it, ex).split(' · ')[0])}</span></li>`; }).join('')}</ul>
       ${mine ? `<div class="btn-row"><button class="btn" data-act="r-edit" data-r="${r.id}">${I.edit} Edit</button><button class="btn primary" data-act="start-wk" data-r="${r.id}">${I.play} Start</button></div>` : ''}</div>`;
   });
-  if (mine) h += `<div style="margin-top:12px"><button class="btn wide" data-act="r-new">${I.plus} New workout</button></div>
+  if (mine) h += `<div style="margin-top:12px" class="stack"><button class="btn wide" data-act="r-new">${I.plus} New workout</button><button class="btn wide quiet" data-act="plan-code">Load a plan code</button></div>
     <p class="small muted" style="margin-top:14px">Workouts take turns in this order. Linked exercises are done as a superset.</p>`;
   return h;
 }
@@ -1360,6 +1360,28 @@ const ACT = {
     el.setAttribute('aria-checked', String(D.settings.shareBody)); save(); queueSync(); render();
   },
   'r-edit': el => routineSheet(el.dataset.r),
+  'plan-code': () => openSheet({ kind: 'html', html: `<div class="sheet-head"><h2>Load a plan code</h2>${closeBtn()}</div><div class="stack">
+    <p class="small muted">Replaces the exercises in workouts with the same name, such as Workout A and Workout B. Your history and weights stay as they are.</p>
+    <input type="text" id="plan-code-in" placeholder="reps-plan:…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn primary wide" data-act="plan-apply">Load plan</button></div>` }),
+  'plan-apply': () => {
+    const raw = String((($('#plan-code-in') || {}).value) || '').trim().replace(/^reps-plan:/i, '').replace(/\s+/g, '');
+    let o = null;
+    try { o = JSON.parse(decodeURIComponent(escape(atob(raw)))); } catch (e) { o = null; }
+    const list = o && Array.isArray(o.routines) ? o.routines : [];
+    const clean = list.map(r => ({ name: String(r.name || '').trim().slice(0, 40), items: (Array.isArray(r.items) ? r.items : []).filter(i => i && EX_BY[i.ex]).map(i => {
+      const n = Math.max(1, Math.min(10, Math.round(i.n) || 3)), lo = Math.max(1, Math.round(i.lo) || 8), hi = Math.max(lo, Math.round(i.hi) || lo), rest = Math.max(0, Math.min(600, Math.round(i.rest) || 0));
+      return { k: uid(), ex: i.ex, n, lo, hi, rest, g: i.g ? String(i.g).slice(0, 20) : null };
+    }) })).filter(r => r.name && r.items.length);
+    if (!clean.length) { toast("That code doesn't look right. Copy the whole thing, starting with reps-plan:", 4000); return; }
+    const mineR = routines(D.me);
+    clean.forEach((c, i) => {
+      const r = mineR.find(x => x.name.toLowerCase() === c.name.toLowerCase());
+      if (r) { r.items = c.items; put(r); }
+      else put({ id: uid(), kind: 'routine', person: D.me, name: c.name, order: (mineR.length ? Math.max(...mineR.map(x => x.order)) : -1) + 1 + i, created: Date.now() + i, items: c.items });
+    });
+    closeSheet(); render(); toast(`Loaded ${clean.map(c => c.name).join(' and ')}.`, 3500);
+  },
   'r-new': () => { const rs = routines(D.me); const r = put({ id: uid(), kind: 'routine', person: D.me, name: `Workout ${String.fromCharCode(65 + rs.length)}`, order: rs.length ? Math.max(...rs.map(x => x.order)) + 1 : 0, created: Date.now(), items: [] }); render(); routineSheet(r.id); },
   'r-delete': el => armed(el, () => { remove(D.records[el.dataset.r]); closeSheet(); render(); toast('Workout removed from your plan.'); }),
   'ri-move': el => { const r = D.records[el.dataset.r], i = Number(el.dataset.i), j = i + Number(el.dataset.d); if (j < 0 || j >= r.items.length) return; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; put(r); routineSheet(r.id); },
