@@ -3,7 +3,7 @@
    training partners on different phones can see each other's workouts and progress. */
 'use strict';
 
-const VERSION = '1.5.1';
+const VERSION = '1.6.0';
 const LS_KEY = 'reps:v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -273,6 +273,54 @@ function recentMax(pid, exId) {
   const ss = sessionsFor(pid, exId); if (!ss.length) return null;
   const since = Date.now() - 84 * DAY, recent = ss.filter(x => x.t >= since);
   return Math.max(...(recent.length ? recent : ss).map(x => Math.max(...x.sets.filter(y => y.w).map(e1rm), 0)));
+}
+// Body weight on a given day: the latest weigh-in up to then, or the profile weight.
+function bwAt(pid, t) {
+  const day = dayKey(t), logs = recs('body', pid).sort((a, c) => c.date.localeCompare(a.date));
+  const b = logs.find(x => x.date <= day) || logs[logs.length - 1];
+  if (b && b.kg) return b.kg;
+  const p = D.records[pid]; return p && p.bw ? p.bw : null;
+}
+const median = xs => { const a = xs.slice().sort((x, y) => x - y), m = Math.floor((a.length - 1) / 2); return a.length % 2 ? a[m] : (a[m] + a[m + 1]) / 2; };
+const levelFromPct = q => LEVEL_PCT.reduce((n, x) => (q >= x ? n + 1 : n), 0) - 1;
+// Ranking as it stood at time t. Each exercise counts its best estimated max from the 12 weeks
+// before t (or ever, if none that recent). An exercise first done later counts at its first result,
+// so adding a new exercise doesn't move the ranking. The overall is the average across exercises.
+// `extra` holds unsaved workouts.
+function overallAt(pid, t, extra) {
+  const sex = sexOf(pid), bw = bwAt(pid, t); if (!sex || !bw) return null;
+  extra = extra || [];
+  const all = workouts(pid).filter(w => !extra.some(e => e.id === w.id)).concat(extra).sort((a, b) => a.start - b.start);
+  const since = t - 84 * DAY, per = {};
+  Object.keys(STD).forEach(id => {
+    if (exById(id).type !== 'w') return;
+    let best = 0, recent = 0, first = 0;
+    all.forEach(w => w.items.forEach(it => {
+      if (it.ex !== id) return;
+      const m = Math.max(0, ...it.sets.filter(x => x.w).map(e1rm)); if (!m) return;
+      if (!first) first = m;
+      if (w.start > t) return;
+      best = Math.max(best, m); if (w.start >= since) recent = Math.max(recent, m);
+    }));
+    const v = recent || best || first; if (!v) return;
+    const th = stdAt(id, sex, bw), q = pctOf(v, th);
+    per[id] = { v, th, pct: q, lvl: levelOf(v, th), ratio: v / th[2], done: !!(recent || best), sex, bw };
+  });
+  const xs = Object.values(per); if (!xs.length || !xs.some(x => x.done)) return null;
+  const avg = xs.reduce((n, x) => n + x.pct, 0) / xs.length;
+  return { pct: avg, lvl: levelFromPct(avg), ratio: xs.reduce((n, x) => n + x.ratio, 0) / xs.length, per, sex, bw };
+}
+// Overall ranking after each workout, oldest first.
+const rankSeries = pid => workouts(pid).slice().reverse().map(w => { const o = overallAt(pid, w.end || w.start); return o ? { t: w.start, w, pct: o.pct } : null; }).filter(Boolean);
+const fmtPct = q => (q < 10 ? fmtN(Math.round(q * 10) / 10) : String(Math.round(q)));
+const fmtPts = d => (Math.abs(d) < 0.05 ? 'no change' : `${d > 0 ? '+' : '−'}${fmtN(Math.abs(d) < 10 ? Math.round(Math.abs(d) * 10) / 10 : Math.round(Math.abs(d)))} pts`);
+// One line on how a workout moved the ranking, with any level-ups.
+function rankChangeHtml(pid, before, after, named) {
+  if (!after) return '';
+  const d = before ? after.pct - before.pct : null;
+  const ups = before ? Object.keys(after.per).filter(id => before.per[id] && after.per[id].lvl > before.per[id].lvl) : [];
+  return `<div class="rank-change">${named ? `<span class="dot ${pcls(pid)}"></span>` : ''}<div><p><b>${named ? `${esc(pname(pid))}: ` : 'After this workout: '}stronger than ${fmtPct(after.pct)}% of lifters</b> <span class="${d > 0.05 ? 'up' : 'muted'}">${d == null ? '(first ranking)' : fmtPts(d)}</span></p>
+    ${ups.length ? `<p class="small">${ups.map(id => `${esc(exById(id).name)}: ${levelName(before.per[id].lvl)} → <b>${levelName(after.per[id].lvl)}</b>`).join('<br>')}</p>` : ''}</div></div>`;
 }
 function compareFor(pid, exId) {
   const ex = exById(exId), sex = sexOf(pid), bw = bwOf(pid);
@@ -698,6 +746,7 @@ function finishSheet() {
     <div class="stack">
       <div class="tiles"><div class="tile"><span class="lab">Time</span><b class="num">${a.editing ? fmtDur((a.end || a.start) - a.start) : fmtDur(Date.now() - a.start)}</b></div><div class="tile"><span class="lab">Sets</span><b class="num">${done}</b></div><div class="tile"><span class="lab">New bests</span><b class="num">${prs.length}</b></div></div>
       ${prs.length ? `<div class="list">${prs.map(p => `<div class="row"><span class="row-name">${crew.length > 1 ? `<span class="dot ${pcls(p.pid)}" style="display:inline-block;margin-right:7px"></span>` : ''}${esc(exById(p.ex).name)}</span><span class="row-side up">${esc(p.label)}</span></div>`).join('')}</div>` : ''}
+      ${done && !a.editing ? crew.map(pid => rankChangeHtml(pid, overallAt(pid, a.start - 1), overallAt(pid, Date.now(), [toRecord(a, pid)]), crew.length > 1)).join('') : ''}
       ${done < total ? `<p class="note">${total - done} set${total - done > 1 ? 's' : ''} not ticked. Only ticked sets are saved.</p>` : ''}
       <button class="btn primary wide" data-act="wk-save" ${done ? '' : 'disabled'}>${a.editing ? 'Save changes' : 'Save workout'}</button>
       <button class="btn wide" data-act="close">Keep going</button>
@@ -770,22 +819,29 @@ function streakWeeks(pid) {
   while ((counts[wk] || 0) >= goal) { n++; wk = weekStart(wk - DAY); }
   return n;
 }
+function rankChart(pid) {
+  const sr = rankSeries(pid); if (sr.length < 2) return '';
+  const first = sr[0], last = sr[sr.length - 1], prev = sr[sr.length - 2], d = last.pct - first.pct;
+  return `<div><p class="lab">After each workout</p>
+    <p class="small" style="margin-top:4px">${fmtPct(first.pct)}% on ${fmtShortDate(first.t)} → <b>${fmtPct(last.pct)}%</b> now <span class="${d > 0.05 ? 'up' : 'muted'}">(${fmtPts(d)})</span>. Last workout: <span class="${last.pct - prev.pct > 0.05 ? 'up' : 'muted'}">${fmtPts(last.pct - prev.pct)}</span>.</p>
+    ${chart([{ pid, name: pname(pid), pts: sr.map(x => [x.t, Math.round(x.pct * 10) / 10]) }], '%', 'rank-' + pid)}</div>`;
+}
 function compareSection(pid, mine) {
   const sex = sexOf(pid), bw = bwOf(pid), canEdit = localPeople().some(p => p.id === pid), who = mine ? 'you' : esc(pname(pid));
   let h = `<div class="sec-head"><h2>Compared with others</h2>${sex && bw && canEdit ? `<button class="btn small" data-act="profile" data-p="${pid}">Edit</button>` : ''}</div>`;
   if (!sex || !bw) {
     return h + `<div class="note stack" style="gap:10px"><p>See how ${who} compare${mine ? '' : 's'} with other lifters of the same gender and body weight.</p>${canEdit ? `<button class="btn small primary" data-act="profile" data-p="${pid}" style="justify-self:start">Add gender and body weight</button>` : `<p class="small muted">${esc(pname(pid))} can add this on their phone.</p>`}</div>`;
   }
-  const ids = Object.keys(STD).filter(id => sessionsFor(pid, id).length);
-  const cs = ids.map(id => ({ id, c: compareFor(pid, id) })).filter(x => x.c).sort((a, b) => b.c.pct - a.c.pct);
+  const now = overallAt(pid, Date.now());
+  const cs = now ? Object.entries(now.per).map(([id, c]) => ({ id, c })).sort((a, b) => b.c.pct - a.c.pct) : [];
   if (!cs.length) return h + `<div class="note">${mine ? 'Log a workout' : `Once ${esc(pname(pid))} logs a workout`} with ${['bench press', 'hex bar deadlift', 'leg press', 'rows', 'curls'].join(', ')} or similar, and this shows where ${who} stand${mine ? '' : 's'}.</div>`;
-  const pcts = cs.map(x => x.c.pct).sort((a, b) => a - b), mid = pcts[Math.floor((pcts.length - 1) / 2)] + (pcts.length % 2 ? 0 : (pcts[pcts.length / 2] - pcts[pcts.length / 2 - 1]) / 2);
-  const overall = { pct: mid, lvl: LEVEL_PCT.reduce((n, q) => (mid >= q ? n + 1 : n), 0) - 1 };
+  const overall = { pct: now.pct, lvl: now.lvl };
   h += `<div class="card flat stack" style="gap:12px">
     <div><span class="lab">${sex === 'm' ? 'Men' : 'Women'} at ${fmtN(Math.round(bw * 10) / 10)} kg</span>
       <p style="margin-top:4px"><b style="font-family:var(--display);font-size:22px">${levelName(overall.lvl)}</b> <span class="muted">overall</span></p>
-      <p class="small muted">Stronger than about ${Math.round(overall.pct)}% of lifters at ${mine ? 'your' : 'their'} weight, going by the middle of ${mine ? 'your' : 'their'} lifts below.</p></div>
+      <p class="small muted">Stronger than about ${fmtPct(overall.pct)}% of lifters at ${mine ? 'your' : 'their'} weight, on average across ${mine ? 'your' : 'their'} lifts below. That's ${Math.round(now.ratio * 100)}% of an average lifter's strength.</p></div>
     ${ladder(overall, pcls(pid))}
+    ${rankChart(pid)}
     <div class="list" style="border:0;padding:0;box-shadow:none">${cs.map(({ id, c }) => `<button class="row" data-act="open-ex" data-ex="${esc(id)}" data-p="${pid}"><span><span class="row-name">${esc(exById(id).name)}</span><span class="row-meta">Est. max ${fmtN(Math.round(c.v))} kg${exById(id).each ? ' each' : ''} · average lifter ${fmtN(Math.round(c.th[2]))} kg</span></span><span class="row-side"><span class="pill${c.lvl >= 2 ? ' good' : ''}">${levelName(c.lvl)}</span></span></button>`).join('')}</div>
     <p class="small muted">Compared with people who log their lifts on Strength Level, not the whole population. Intermediate is the average lifter. Most people who don't train would land below Beginner. Machines vary between gyms, so treat leg press and cable numbers as a rough guide.</p></div>`;
   return h;
@@ -902,7 +958,7 @@ function exCompare(exId, pid) {
   const c = compareFor(pid, exId); if (!c) return '';
   const ex = exById(exId), next = c.lvl < 4 ? c.th[c.lvl + 1] : null;
   return `<div class="card flat stack" style="gap:10px"><div><span class="lab">Compared with ${c.sex === 'm' ? 'men' : 'women'} at ${fmtN(Math.round(c.bw))} kg</span>
-    <p style="margin-top:4px"><b>${levelName(c.lvl)}</b> <span class="muted">· stronger than about ${Math.round(c.pct)}% of lifters</span></p></div>
+    <p style="margin-top:4px"><b>${levelName(c.lvl)}</b> <span class="muted">· stronger than about ${fmtPct(c.pct)}% of lifters</span></p></div>
     ${ladder(c, pcls(pid))}
     <p class="small muted">Estimated max ${fmtN(Math.round(c.v))} kg${ex.each ? ' per dumbbell' : ''} from the last 12 weeks. The average lifter at this weight does ${fmtN(Math.round(c.th[2]))} kg${next ? `. Next level, ${LEVELS[c.lvl + 1]}, starts at ${fmtN(Math.round(next))} kg` : ''}.</p></div>`;
 }
@@ -953,7 +1009,7 @@ function workoutSheet(id) {
   const mine = w.person === D.me;
   const prEx = new Set((w.prs || []).map(p => p.ex));
   openSheet({ kind: 'html', html: `<div class="sheet-head"><div><span class="lab"><span class="dot ${pcls(w.person)}" style="display:inline-block;margin-right:6px"></span>${esc(pname(w.person))}</span><h2>${esc(w.name)}</h2><p class="small muted">${fmtDay(w.start)} · ${fmtDur((w.end || w.start) - w.start)}</p></div>${closeBtn()}</div>
-    <div class="stack"><div class="card flat ws">${w.items.map(it => { const ex = exById(it.ex); const best = prEx.has(it.ex) ? bestSet(ex.type, it.sets) : null; return `<div class="ws-ex"><h3>${esc(ex.name)}${prEx.has(it.ex) ? ' <span class="pill good">New best</span>' : ''}</h3><div class="ws-sets">${it.sets.map(s => `<span class="num${s === best ? ' pr' : ''}">${esc(fmtSet(ex, s))}</span>`).join('')}</div></div>`; }).join('')}</div>
+    <div class="stack">${rankChangeHtml(w.person, overallAt(w.person, w.start - 1), overallAt(w.person, w.end || w.start), false)}<div class="card flat ws">${w.items.map(it => { const ex = exById(it.ex); const best = prEx.has(it.ex) ? bestSet(ex.type, it.sets) : null; return `<div class="ws-ex"><h3>${esc(ex.name)}${prEx.has(it.ex) ? ' <span class="pill good">New best</span>' : ''}</h3><div class="ws-sets">${it.sets.map(s => `<span class="num${s === best ? ' pr' : ''}">${esc(fmtSet(ex, s))}</span>`).join('')}</div></div>`; }).join('')}</div>
     ${mine ? `<div class="btn-row"><button class="btn" data-act="wk-edit" data-w="${w.id}">${I.edit} Edit</button><button class="btn danger" data-act="wk-delete" data-w="${w.id}">${I.trash} Delete</button></div>` : ''}</div>` });
 }
 
