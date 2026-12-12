@@ -3,7 +3,7 @@
    training partners on different phones can see each other's workouts and progress. */
 'use strict';
 
-const VERSION = '1.5.0';
+const VERSION = '1.5.1';
 const LS_KEY = 'reps:v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,7 +39,7 @@ const EX = [
   ['cs-row', 'Chest-supported dumbbell row', 'w', 'Back', 'Dumbbell', 2, { each: 1 }],
   ['face-pull', 'Face pull', 'w', 'Shoulders', 'Cable', 2.5],
   ['lateral-raise', 'Lateral raise', 'w', 'Shoulders', 'Dumbbell', 1, { each: 1 }],
-  ['rear-delt-row', 'Rear delt row', 'w', 'Shoulders', 'Dumbbell', 1, { each: 1 }],
+  ['rear-delt-row', 'Rear delt row', 'w', 'Shoulders', 'Machine', 2.5],
   ['db-ohp', 'Dumbbell overhead press', 'w', 'Shoulders', 'Dumbbell', 2, { each: 1 }],
   ['biceps-curl', 'Biceps curl', 'w', 'Arms', 'Dumbbell', 1, { each: 1 }],
   ['hammer-curl', 'Hammer curl', 'w', 'Arms', 'Dumbbell', 1, { each: 1 }],
@@ -68,7 +68,7 @@ const TIPS = {
   'cable-row': { d: 'Sit facing the low cable and pull the handle to your stomach.', cues: ['Shuffle back until your legs are straight.', 'Back straight, shoulders down and back.', 'Pull with your body and arms together while squeezing your shoulder blades.'] },
   'low-row': { d: 'Machine row: pull the handles back toward your stomach.', cues: ["Reach forward until you can't reach any further. Get the stretch, no need to hunch.", 'Pull back until your shoulder blades squeeze together.'] },
   'assisted-pullup': { d: 'Kneel on the pad. The machine takes some of your weight while you pull up. More assistance is easier.', cues: ['Open your shoulders and bring your chest toward the bar.', 'Pull all the way up.', 'Elbows facing forward.'] },
-  'rear-delt-row': { d: 'Row the dumbbells up with your elbows out wide to work the back of your shoulders and upper back. The weight is per dumbbell.', cues: ['Lie chest-down on an incline bench, or hinge forward with a flat back.', 'Elbows out wide, about level with your shoulders, not tucked in like a normal row.', 'Pull until your elbows are in line with your body and squeeze the back of your shoulders.', 'Go light and lower slowly. No swinging.'] },
+  'rear-delt-row': { d: 'Seated machine row with your elbows out wide, to work the back of your shoulders and upper back.', cues: ['Chest against the pad, handles gripped wide.', 'Elbows out wide, about level with your shoulders, not tucked in like a normal row.', 'Pull until your elbows are in line with your body and squeeze the back of your shoulders.', 'Lower slowly. No leaning back or swinging.'] },
   'face-pull': { d: 'Pull a rope on a high cable toward your face.', cues: ['Finish like flexing your biceps: elbows high, hands beside your head.', 'Not like holding bike handlebars out in front.'] },
   'lateral-raise': { d: 'Raise the dumbbells out to the sides, up to shoulder height.' },
   'biceps-curl': { d: 'Curl the dumbbells up to your shoulders. The weight is per dumbbell.', cues: ['Start with the dumbbells in front of your thighs.'] },
