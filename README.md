@@ -12,7 +12,7 @@ A workout log for two. It remembers what you lifted last time, tells you when to
 - **Train together on one phone.** Add your partner in **More > People on this phone**. You follow the same workout, each with your own set table, weights, history and progress. Rest starts once you've both done the set.
 - **Or on separate phones.** A small Google script keeps a shared copy, so you can see each other's workouts, plans and charts side by side.
 - **Your plan.** Starts with Workout A and Workout B, which take turns. Change exercises, sets, rep ranges, rest times and supersets in **Plan**.
-- **Compared with others.** Add gender and body weight in **Progress**, and Reps ranks your estimated max on 12 exercises against lifters of the same gender and weight, from Beginner to Elite, using Strength Level's community standards. A chart shows how your ranking moved after each workout, and finishing a workout shows the change and any level-ups.
+- **Compared with others.** Add gender and body weight in **Progress**, and Reps ranks your estimated max on 16 exercises (including assisted pull-ups) against lifters of the same gender and weight, from Beginner to Elite, using Strength Level's community standards. A chart shows how your ranking moved after each workout, and finishing a workout shows the change and any level-ups.
 - **Body weight, if you like.** Log it in **Progress**. It stays on your phone unless you choose to share it.
 
 ## Put it online (GitHub Pages, free)
