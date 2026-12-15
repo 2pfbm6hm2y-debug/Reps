@@ -3,7 +3,7 @@
    training partners on different phones can see each other's workouts and progress. */
 'use strict';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const LS_KEY = 'reps:v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,12 +26,16 @@ const EX = [
   ['hip-thrust', 'Hip thrust', 'w', 'Legs', 'Barbell', 5],
   ['split-squat', 'Split squat', 'w', 'Legs', 'Dumbbell', 2, { each: 1 }],
   ['step-up', 'Step-up', 'w', 'Legs', 'Dumbbell', 2, { each: 1 }],
+  ['bw-squat', 'Squat (bodyweight)', 'bw', 'Legs', 'Bodyweight', 1],
+  ['lunge', 'Lunge', 'bw', 'Legs', 'Bodyweight', 1],
   ['db-bench', 'Dumbbell bench press', 'w', 'Chest', 'Dumbbell', 2, { each: 1 }],
   ['bb-bench', 'Barbell bench press', 'w', 'Chest', 'Barbell', 2.5],
   ['incline-db', 'Incline dumbbell press', 'w', 'Chest', 'Dumbbell', 2, { each: 1 }],
   ['chest-press', 'Chest press (machine)', 'w', 'Chest', 'Machine', 2.5],
   ['pec-deck', 'Chest fly (butterfly machine)', 'w', 'Chest', 'Machine', 2.5],
   ['push-up', 'Push-up', 'bw', 'Chest', 'Bodyweight', 1],
+  ['half-push-up', 'Half push-up (on knees)', 'bw', 'Chest', 'Bodyweight', 1],
+  ['prayer-pulse', 'Prayer pulse', 'bw', 'Chest', 'Bodyweight', 1],
   ['cable-row', 'Seated cable row', 'w', 'Back', 'Cable', 2.5],
   ['low-row', 'Low row', 'w', 'Back', 'Machine', 2.5],
   ['assisted-pullup', 'Assisted pull-up', 'a', 'Back', 'Machine', 2.5],
@@ -41,10 +45,13 @@ const EX = [
   ['lateral-raise', 'Lateral raise', 'w', 'Shoulders', 'Dumbbell', 1, { each: 1 }],
   ['rear-delt-row', 'Rear delt row', 'w', 'Shoulders', 'Machine', 2.5],
   ['db-ohp', 'Dumbbell overhead press', 'w', 'Shoulders', 'Dumbbell', 2, { each: 1 }],
+  ['bw-shoulder-press', 'Shoulder press (no weights)', 'bw', 'Shoulders', 'Bodyweight', 1],
   ['biceps-curl', 'Biceps curl', 'w', 'Arms', 'Dumbbell', 1, { each: 1 }],
   ['hammer-curl', 'Hammer curl', 'w', 'Arms', 'Dumbbell', 1, { each: 1 }],
   ['triceps-pushdown', 'Triceps rope pushdown', 'w', 'Arms', 'Cable', 2.5],
   ['oh-triceps', 'Overhead triceps extension', 'w', 'Arms', 'Cable', 2.5],
+  ['over-under', 'Over-unders', 'bw', 'Arms', 'Bodyweight', 1],
+  ['criss-cross', 'Criss-cross arms', 'bw', 'Arms', 'Bodyweight', 1],
   ['plank', 'Plank', 't', 'Core', 'Bodyweight', 5],
   ['side-plank', 'Side plank', 't', 'Core', 'Bodyweight', 5, { side: 1 }],
   ['dead-bug', 'Dead bug', 'bw', 'Core', 'Bodyweight', 1, { side: 1 }],
@@ -73,6 +80,13 @@ const TIPS = {
   'lateral-raise': { d: 'Raise the dumbbells out to the sides, up to shoulder height.' },
   'biceps-curl': { d: 'Curl the dumbbells up to your shoulders. The weight is per dumbbell.', cues: ['Start with the dumbbells in front of your thighs.'] },
   'triceps-pushdown': { d: 'Push the rope down on a high cable by straightening your elbows.', cues: ['Push toward the floor, in front of you, not out to the sides.', 'Keep your elbows still.', 'Let it come up slowly.'] },
+  'half-push-up': { d: 'A push-up from your knees instead of your toes.', cues: ['Straight line from head to knees, no sagging hips.', 'Lower your chest close to the floor, then push back up.'] },
+  'prayer-pulse': { d: 'Press your palms together in front of your chest and keep pressing while you pulse the hands up and down a little.', cues: ['Elbows up and out, about level with your hands.', 'Keep the palms squeezing together the whole set.'] },
+  'bw-shoulder-press': { d: 'Press your hands from shoulder height straight up overhead and back down, with no weights. Squeeze as if pushing something heavy.', cues: ['Keep your ribs down and your abs tight. No arching your back.'] },
+  'over-under': { d: 'Arms out in front at shoulder height. Cross one arm over the other, then switch so it goes under. Each cross is one rep.', cues: ['Keep the arms straight and up the whole set.', 'Shoulders down, away from your ears.'] },
+  'criss-cross': { d: 'Arms out at shoulder height. Open them wide, then cross them in front of your chest, switching which arm is on top.', cues: ['Keep the arms straight and up the whole set.', 'Shoulders down, away from your ears.'] },
+  'bw-squat': { d: 'Squat down with no weights and stand back up.', cues: ["Sit back as if you're sitting down on a chair.", 'Knees in line with your toes.'] },
+  'lunge': { d: 'Step forward and lower until both knees are bent about 90°, then push back up. Log the reps for each leg.', cues: ['Front knee stays over the ankle, not caving in.', 'Back straight, chest up.'] },
   'plank': { d: 'Hold a straight line from head to heels on your forearms.' },
   'side-plank': { d: 'Hold your body straight on one forearm, then switch sides.' },
   'incline-walk': { d: 'Walk on the treadmill with the incline up. Log the minutes and the incline.' },
